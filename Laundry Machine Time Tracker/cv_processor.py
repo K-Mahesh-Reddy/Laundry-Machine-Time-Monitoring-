@@ -54,6 +54,15 @@ def recognize_digit(digit_mask):
     contours, _ = cv2.findContours(digit_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         return "?"
+        # '1' has narrow ink (right verticals only). Test the FULL ink extent,
+    # not the largest contour (which for '1' is just one segment bar and can
+    # be too short/stocky for the guard below, causing it to be stretched to '8').
+    
+    coords = cv2.findNonZero(digit_mask)
+    if coords is not None:
+        ix, iy, iw, ih = cv2.boundingRect(coords)
+        if iw >= 4 and ih >= 12 and (iw / float(ih)) < 0.4:
+            return "1"
     
     largest_contour = max(contours, key=cv2.contourArea)
     x, y, w, h = cv2.boundingRect(largest_contour)
