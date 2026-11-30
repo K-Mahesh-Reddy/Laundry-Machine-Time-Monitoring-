@@ -251,7 +251,7 @@ class WashingMachinePanelCountdown:
                 self.render_timer_digits()
         
         # Set to 1000 for 1-second ticks (for testing). Change to 60000 for real 1-minute ticks.
-        self.root.after(30000, self.start_timer_loop)
+        self.root.after(60000, self.start_timer_loop)
 
 if __name__ == "__main__":
     root = tk.Tk()
