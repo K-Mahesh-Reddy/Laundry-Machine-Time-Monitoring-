@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Laundry Monitor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --bg:#050816; --bg2:#0a0f2c; --panel:#0f1530; --panel2:#151c42;
+  --border:#1e2a55; --border2:#2a3a72;
+  --text:#e6ecff; --muted:#7f8fc0;
+  --accent:#4cc9f0; --accent2:#4361ee;
+  --green:#2ecc71; --amber:#f5a623; --red:#ff5964; --gray:#4a5578;
+  --violet:#c77dff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  background:radial-gradient(1200px 800px at 50% -200px,#13204f 0%,#050816 55%);
+  color:var(--text); min-height:100vh;
+}
+.container{max-width:1200px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:16px;flex-wrap:wrap}
+h1{font-size:24px;margin:0;letter-spacing:.3px}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+      background:var(--panel);border:1px solid var(--border);font-size:13px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--gray);transition:.2s}
+.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+.dot.off{background:var(--red);box-shadow:0 0 12px var(--red)}
+
+/* --- Floor Layout Styles --- */
+.floors-container{display:flex;flex-direction:column;gap:32px}
+.floor-section{width:100%}
+.floor-title{
+  font-size:18px; color:var(--text); margin:0 0 16px 0; padding-bottom:8px;
+  border-bottom:1px solid var(--border); font-weight:600; letter-spacing:0.5px;
+  display:flex; align-items:center; gap:10px;
+}
+.floor-title::before{
+  content:''; display:inline-block; width:4px; height:18px;
+  background:var(--accent); border-radius:2px;
+}
+.machines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.card{
+  background:linear-gradient(180deg,var(--panel),#0b1030);
+  border:1px solid var(--border);border-radius:16px;padding:18px;
+  position:relative;overflow:hidden;
+  transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.card.live{cursor:pointer}
+.card.live:hover{transform:translateY(-3px);border-color:var(--border2);box-shadow:0 12px 28px rgba(76,201,240,.12)}
+.card.dead{opacity:.55}
+.card .mname{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.card .loc{font-size:12px;color:var(--muted);margin-bottom:18px}
+.time-label {font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 6px; display: none;}
+.card .bignum{font-size:40px;font-weight:700;line-height:1;letter-spacing:-1px; display: none;}
+.card .bignum small{font-size:14px;font-weight:500;color:var(--muted);margin-left:6px;letter-spacing:0}
+.card .status{margin-top:12px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.card .phone-line{font-size:13px;color:var(--accent);margin-top:10px;font-weight:700;letter-spacing:1px;display:none}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;
+        font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.badge.green{background:rgba(46,204,113,.14);color:#3ddc84}
+.badge.amber{background:rgba(245,166,35,.14);color:#ffb84d}
+.badge.gray {background:rgba(74,85,120,.22);color:#8796c4}
+.badge.red  {background:rgba(255,89,100,.14);color:#ff7a83}
+.badge.blue {background:rgba(76,201,240,.14);color:var(--accent)}
+.badge.violet{background:rgba(178,102,255,.18);color:var(--violet)}
+.live-tag{position:absolute;top:14px;right:14px;font-size:10px;letter-spacing:.6px;
+          color:var(--accent);border:1px solid rgba(76,201,240,.35);
+          padding:2px 7px;border-radius:6px;background:rgba(76,201,240,.06)}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(2,4,14,.7);backdrop-filter:blur(6px);
+         display:none;align-items:flex-start;justify-content:center;padding:60px 20px 20px;z-index:50}
+.overlay.show{display:flex}
+.modal{width:100%;max-width:720px;background:linear-gradient(180deg,#0e1533,#070b22);
+       border:1px solid var(--border2);border-radius:20px;
+       box-shadow:0 40px 80px rgba(0,0,0,.55);padding:26px;position:relative;
+       animation:pop .18s ease}
+@keyframes pop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.modal h2{margin:0;font-size:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.close{position:absolute;top:16px;right:16px;background:var(--panel2);
+       border:1px solid var(--border);color:var(--muted);width:34px;height:34px;
+       border-radius:10px;cursor:pointer;font-size:18px}
+.hero{display:flex;align-items:center;gap:28px;margin:28px 0;padding:22px;
+      background:rgba(76,201,240,.05);border:1px solid rgba(76,201,240,.15);
+      border-radius:16px;flex-wrap:wrap}
+.hero .time{font-size:72px;font-weight:800;letter-spacing:-2px;line-height:1;
+            font-variant-numeric:tabular-nums; display: none;}
+.hero .time small{font-size:18px;color:var(--muted);font-weight:600;
+                  letter-spacing:0;margin-left:8px}
+.hero .time-label{font-size: 13px; display: none;}
+.hero .ready-msg{font-size:15px;color:var(--violet);font-weight:700;display:none;margin:6px 0 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;
+     padding:10px 0;border-top:1px solid rgba(255,255,255,.05);font-size:14px}
+.row:first-child{border-top:0}
+.row .k{color:var(--muted)}
+.row .v{font-weight:600}
+.phone{font-size:20px;font-weight:700;letter-spacing:1px;color:var(--accent)}
+.empty-phone{color:var(--muted);font-weight:500;letter-spacing:0;font-size:14px}
+.footer{text-align:center;margin-top:40px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Laundry <span>Monitor</span></h1>
+      <div class="sub">Live view of your washing machines</div>
+    </div>
+    <div class="pill" id="connPill">
+      <span class="dot" id="connDot"></span>
+      <span id="connText">Connecting…</span>
+    </div>
+  </header>
+
+  <!-- Main container for floors -->
+  <div class="floors-container" id="grid"></div>
+
+  <div class="footer">Live stream from washer #1 · <span id="serverClock">—</span></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="close" id="closeBtn">×</button>
+    <h2><span id="mTitle">Washer #1</span></h2>
+    <div class="sub" id="mLocation">—</div>
+
+    <div class="hero">
+      <div>
+        <div class="time-label" id="mTimeLabel">Time left</div>
+        <div class="time" id="mTime">--<small>min</small></div>
+        <div class="ready-msg" id="mReadyMsg">Cycle complete — please collect your clothes.</div>
+      </div>
+      <div>
+        <div><span class="badge" id="mBadge">—</span></div>
+        <div class="row" style="border:0;padding:6px 0 0">
+          <div class="k" style="font-size:12px">Last updated</div>
+          <div class="v" id="mLast" style="font-size:12px">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="k">Phone (current user)</div>
+      <div class="v phone" id="mPhone">—</div>
+    </div>
+    <div class="row">
+      <div class="k">Receiver Status</div>
+      <div class="v"><span class="badge" id="mConn">—</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MACHINES = {{ machines|tojson }};
+const LIVE_ID  = (MACHINES.find(m => m.live) || MACHINES[0]).id;
+
+const state = {
+  connected: false,
+  display_status: "off",
+  display_minutes: null,
+  last_reading_status: "off",
+  last_valid_iso: null,
+  last_upload_iso: null,
+  phone: null,
+  server_now_iso: null,
+};
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
+    "\"":"&quot;","'":"&#39;"}[c]));
+}
+function relTime(iso){
+  if (!iso) return "—";
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (sec < 2) return "just now";
+  if (sec < 60) return sec + "s ago";
+  const m = Math.floor(sec / 60);
+  if (m < 60) return m + "m " + (sec % 60) + "s ago";
+  const h = Math.floor(m / 60);
+  return h + "h " + (m % 60) + "m ago";
+}
+function fmtClock(iso){
+  if (!iso) return "—";
+  return new Date(iso).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+/* ------------- state helpers ------------- */
+function statusInfo(){
+  const s = state.display_status;
+  if (s === "running") return {txt:"In use",         cls:"amber"};
+  if (s === "idle")    return {txt:"Finishing up",   cls:"blue"};
+  if (s === "ready")   return {txt:"Collect clothes",cls:"violet"};
+  return {txt:"Available", cls:"green"};
+}
+function timerInfo(){
+  if (state.display_minutes == null) return {big:"--", small:"min"};
+  return {big:String(state.display_minutes), small:"min"};
+}
+function timerVisible(){
+  return state.display_status === "running" || state.display_status === "idle";
+}
+function phoneVisible(){
+  return state.phone && state.display_status !== "off";
+}
+
+/* ------------- grid rendering (FLOOR WISE) ------------- */
+/* ------------- grid rendering (FLOOR WISE) ------------- */
+function renderGrid(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  // 1. Group machines by floor
+  const floors = {};
+  for (const m of MACHINES) {
+    const floorName = m.floor || "Other";
+    if (!floors[floorName]) floors[floorName] = [];
+    floors[floorName].push(m);
+  }
+
+  // 2. Iterate through each floor and render a section
+  for (const [floorName, machines] of Object.entries(floors)) {
+    const floorSection = document.createElement("div");
+    floorSection.className = "floor-section";
+
+    // Floor Title
+    const title = document.createElement("h2");
+    title.className = "floor-title";
+    title.textContent = floorName;
+    floorSection.appendChild(title);
+
+    // Grid container for machines on this floor
+    const machinesGrid = document.createElement("div");
+    machinesGrid.className = "machines-grid";
+
+    // Add machines to this floor's grid
+    for (const m of machines) {
+      const card = document.createElement("div");
+      card.className = "card " + (m.live ? "live" : "dead");
+      
+      // Notice we changed the gray text to pull from `m.wing`
+      if (m.live){
+        card.innerHTML = `
+          <div class="live-tag">LIVE</div>
+          <div class="mname">${escapeHtml(m.name)}</div>
+          <div class="loc">${escapeHtml(m.wing || "")}</div>
+          <div class="time-label" id="cardLabel">Time left</div>
+          <div class="bignum" id="cardNum">--<small>min</small></div>
+          <div class="status"><span class="badge" id="cardBadge">—</span></div>
+          <div class="phone-line" id="cardPhone"></div>`;
+        card.addEventListener("click", openModal);
+      } else {
+        card.innerHTML = `
+          <div class="mname">${escapeHtml(m.name)}</div>
+          <div class="loc">${escapeHtml(m.wing || "")}</div>
+          <div class="bignum" style="font-size:20px;color:var(--muted);font-weight:600;display:block;">Not installed</div>
+          <div class="status"><span class="badge gray">Offline</span></div>`;
+      }
+      machinesGrid.appendChild(card);
+    }
+
+    floorSection.appendChild(machinesGrid);
+    grid.appendChild(floorSection);
+  }
+}
+
+function updateLiveCard(){
+  const num   = document.getElementById("cardNum");
+  const badge = document.getElementById("cardBadge");
+  const label = document.getElementById("cardLabel");
+  const phone = document.getElementById("cardPhone");
+  if (!num || !badge || !label) return;
+
+  const s = statusInfo();
+  badge.className = "badge " + s.cls;
+  badge.textContent = s.txt;
+
+  if (timerVisible()) {
+    label.style.display = "block";
+    num.style.display   = "block";
+    const t = timerInfo();
+    num.innerHTML = `${t.big}<small>${t.small}</small>`;
+  } else {
+    label.style.display = "none";
+    num.style.display   = "none";
+  }
+
+  if (phone){
+    if (phoneVisible()){
+      phone.style.display = "block";
+      phone.textContent = state.phone;
+    } else {
+      phone.style.display = "none";
+    }
+  }
+}
+
+/* ------------- header ------------- */
+function updateHeader(){
+  document.getElementById("connDot").className = "dot " + (state.connected ? "on" : "off");
+  document.getElementById("connText").textContent =
+    state.connected ? "Receiver online" : "Receiver offline";
+  if (state.server_now_iso)
+    document.getElementById("serverClock").textContent =
+      "Server time " + fmtClock(state.server_now_iso);
+}
+
+/* ------------- modal ------------- */
+let modalOpen = false;
+function openModal(){ modalOpen = true;
+  document.getElementById("overlay").classList.add("show"); updateModal(); }
+function closeModal(){ modalOpen = false;
+  document.getElementById("overlay").classList.remove("show"); }
+document.getElementById("closeBtn").onclick = closeModal;
+document.getElementById("overlay").addEventListener("click", e => {
+  if (e.target.id === "overlay") closeModal();
+});
+
+function updateModal(){
+  if (!modalOpen) return;
+  const liveMachine = MACHINES.find(m => m.id === LIVE_ID);
+  document.getElementById("mTitle").textContent    = liveMachine?.name || "Washer #1";
+  document.getElementById("mLocation").textContent = liveMachine?.location || "";
+
+  const b = document.getElementById("mBadge");
+  const s = statusInfo();
+  b.className = "badge " + s.cls; b.textContent = s.txt;
+
+  const label = document.getElementById("mTimeLabel");
+  const time  = document.getElementById("mTime");
+  const ready = document.getElementById("mReadyMsg");
+
+  if (timerVisible()) {
+    label.style.display = "block";
+    time.style.display  = "block";
+    ready.style.display = "none";
+    const t = timerInfo();
+    time.innerHTML = `${t.big}<small>${t.small}</small>`;
+  } else {
+    label.style.display = "none";
+    time.style.display  = "none";
+    ready.style.display = (state.display_status === "ready") ? "block" : "none";
+  }
+
+  document.getElementById("mLast").textContent = relTime(state.last_valid_iso);
+
+  const ph = document.getElementById("mPhone");
+  if (phoneVisible()){
+    ph.textContent = state.phone; ph.className = "v phone";
+  } else {
+    ph.textContent = "—"; ph.className = "v phone empty-phone";
+  }
+
+  const mc = document.getElementById("mConn");
+  mc.className = "badge " + (state.connected ? "green" : "red");
+  mc.textContent = state.connected ? "Connected" : "Disconnected";
+}
+
+/* ------------- state ------------- */
+function applyState(s){
+  Object.assign(state, s);
+  updateHeader(); updateLiveCard(); updateModal();
+}
+
+/* ------------- SSE ------------- */
+new EventSource("/api/stream").addEventListener("state", e => {
+  try { applyState(JSON.parse(e.data)); } catch(err){ console.error(err); }
+});
+
+/* ------------- boot ------------- */
+renderGrid(); updateHeader(); updateLiveCard();
+setInterval(() => { updateHeader(); updateModal(); }, 1000);
+</script>
+</body>
+</html>
